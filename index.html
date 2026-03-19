@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -422,14 +421,46 @@ footer strong{color:rgba(255,255,255,.7)}
 }
 .order-form-group input:focus, .order-form-group select:focus { border-color:var(--blue); }
 .order-submit {
-  width:100%;background:#25d366;color:#fff;border:none;padding:1rem;
+  width:100%;background:var(--navy);color:#fff;border:none;padding:1rem;
   border-radius:100px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:1rem;
   cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.6rem;
   transition:opacity .2s,transform .15s;margin-top:1rem;
-  box-shadow:0 4px 18px rgba(37,211,102,.4);
+  box-shadow:0 4px 18px rgba(15,45,107,.3);
 }
 .order-submit:hover { opacity:.9;transform:translateY(-2px); }
 .order-note { font-size:.78rem;color:var(--muted);text-align:center;margin-top:.85rem;line-height:1.6; }
+
+
+.order-success {
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:2rem 1rem;
+}
+.order-success.show { display:flex; }
+.success-icon {
+  width:72px;height:72px;background:#edfaf3;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;
+  animation:successPop .4s ease;
+}
+@keyframes successPop {
+  0% { transform:scale(0); opacity:0; }
+  70% { transform:scale(1.15); }
+  100% { transform:scale(1); opacity:1; }
+}
+.success-title {
+  font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;
+  color:var(--navy);margin-bottom:.5rem;
+}
+.success-sub { font-size:.9rem;color:var(--muted);line-height:1.75;margin-bottom:1.5rem; }
+.success-ref {
+  background:var(--blue-light);border-radius:12px;padding:.85rem 1.5rem;
+  font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--navy);
+  margin-bottom:1.5rem;letter-spacing:.05em;
+}
+.success-close {
+  background:var(--navy);color:#fff;border:none;padding:.8rem 2rem;
+  border-radius:100px;font-family:'DM Sans',sans-serif;font-weight:500;
+  font-size:.93rem;cursor:pointer;
+}
 
 </style>
 </head>
@@ -780,6 +811,15 @@ function openOrderModal() {
 function closeOrderModal() {
   document.getElementById('orderOverlay').classList.remove('open');
   document.body.style.overflow = '';
+  // Reset form and success screen
+  setTimeout(function() {
+    document.getElementById('orderSuccess').classList.remove('show');
+    document.querySelectorAll('.order-modal > *').forEach(el => el.style.display = '');
+    document.getElementById('orderFirstName').value = '';
+    document.getElementById('orderLastName').value = '';
+    document.getElementById('orderPhone').value = '';
+    document.getElementById('orderCity').value = '';
+  }, 300);
 }
 
 function submitOrder() {
@@ -791,23 +831,46 @@ function submitOrder() {
   const price     = variants[activeVariant].price;
 
   if (!firstName || !lastName || !phone || !city) {
-    alert('Veuillez remplir tous les champs.');
+    alert('Veuillez remplir tous les champs pour continuer.');
     return;
   }
 
+  const ref = 'PM-' + Date.now().toString().slice(-6);
+
   const msg = encodeURIComponent(
-    '🩺 *Nouvelle commande PULSEMED*\n\n' +
-    '👤 *Nom :* ' + firstName + ' ' + lastName + '\n' +
+    '🩺 *Nouvelle commande PULSEMED*\n' +
+    '━━━━━━━━━━━━━━━━━━\n' +
+    '👤 *Prénom :* ' + firstName + '\n' +
+    '👤 *Nom :* ' + lastName + '\n' +
     '📱 *Téléphone :* ' + phone + '\n' +
     '📍 *Ville :* ' + city + '\n' +
     '🎨 *Coloris :* ' + color + '\n' +
-    '💰 *Prix :* ' + price + '\n\n' +
-    '✅ Client en attente de confirmation.'
+    '💰 *Prix :* ' + price + '\n' +
+    '🔖 *Réf :* ' + ref + '\n' +
+    '━━━━━━━━━━━━━━━━━━\n' +
+    '✅ Nouvelle commande à traiter.'
   );
 
+  // Open WhatsApp to send order to PULSEMED
   window.open('https://wa.me/212660434847?text=' + msg, '_blank');
-  closeOrderModal();
+
+  // Show success screen to customer
+  const successEl = document.getElementById('orderSuccess');
+  const refEl = document.getElementById('successRef');
+  if (refEl) refEl.textContent = 'Réf. ' + ref;
+  if (successEl) {
+    successEl.classList.add('show');
+    const modal = document.querySelector('.order-modal');
+    if (modal) {
+      Array.from(modal.children).forEach(function(el) {
+        if (!el.classList.contains('order-success') && !el.classList.contains('order-modal-close')) {
+          el.style.display = 'none';
+        }
+      });
+    }
+  }
 }
+
 
 window.addEventListener('DOMContentLoaded', function() {
   var ov = document.getElementById('orderOverlay');
@@ -851,10 +914,21 @@ window.addEventListener('DOMContentLoaded', function() {
       <input type="text" id="orderCity" placeholder="Tanger, Casablanca, Rabat..."/>
     </div>
     <button class="order-submit" onclick="submitOrder()">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.125.555 4.122 1.528 5.855L.057 23.882l6.186-1.443A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.784 9.784 0 01-5.012-1.375l-.36-.214-3.722.868.936-3.422-.235-.372A9.772 9.772 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg>
-      Confirmer via WhatsApp
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Confirmer ma commande
     </button>
-    <p class="order-note">📦 Nous vous contacterons sous <strong>2h</strong> pour confirmer votre commande et organiser la livraison.</p>
+    <p class="order-note">📦 Votre commande sera traitée dans les <strong>2h</strong>. Gardez votre téléphone à portée — nous vous appellerons pour confirmer.</p>
+  </div>
+
+  <div class="order-success" id="orderSuccess">
+    <div class="success-icon">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2.5"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="success-title">Commande envoyée ! 🎉</div>
+    <p class="success-sub">Merci pour votre commande.<br>Notre équipe vous contactera sous <strong>2h</strong> au numéro fourni pour confirmer la livraison.</p>
+    <div class="success-ref" id="successRef">Réf. #000000</div>
+    <p class="success-sub" style="font-size:.8rem;">Des questions ? <a href="https://wa.me/212660434847" target="_blank" style="color:var(--blue);font-weight:500;">Contactez-nous sur WhatsApp</a></p>
+    <button class="success-close" onclick="closeOrderModal()">Fermer</button>
   </div>
 </div>
 
